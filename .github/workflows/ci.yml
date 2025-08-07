@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Run mock benchmark suite
+        run: BENCH_MOCK=1 npm run bench:mock
+      - name: Upload mock bench artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-mock-${{ matrix.node-version }}
+          path: ./.hlxrp/bench/*.jsonl

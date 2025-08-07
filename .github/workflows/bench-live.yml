@@ -1,0 +1,32 @@
+name: Bench Live
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'
+jobs:
+  bench-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run build
+      - name: Run live benchmark suite
+        env:
+          XRPL_SEED: ${{ secrets.XRPL_SEED }}
+          IPFS_PROJECT_ID: ${{ secrets.IPFS_PROJECT_ID }}
+          IPFS_PROJECT_SECRET: ${{ secrets.IPFS_PROJECT_SECRET }}
+          IPFS_AUTH_HEADER: ${{ secrets.IPFS_AUTH_HEADER }}
+          LLM_PROVIDER: openai_compatible
+          LLM_BASE_URL: https://api.openai.com/v1
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: gpt-4o-mini
+        run: npm run bench:live
+      - name: Upload live bench artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-live
+          path: ./.hlxrp/bench/*.jsonl
